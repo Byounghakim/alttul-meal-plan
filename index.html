@@ -1,473 +1,1135 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<!--
+작성일: 2026-12-02
+작성자: 알뜰이
+1차 수정: 2026-12-02 — 추석 UI(커밋 28f5bad) 리모델링 → 아버님 기제사(12/4) 준비 페이지
+                        + 품목·수량·가격·메모 직접 편집 기능(추가·삭제·그룹·JSON 내보내기)
+용도: 기제사 장보기 체크리스트 · 레시피 · 상차림 · 예산 (alttul-meal-plan index)
+-->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>알뜰이 — 우리 집 저녁체크</title>
+<title>알뜰이 기제사 준비 — 장보기 · 레시피 · 상차림</title>
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
-:root {
-  --bg:#f2f0eb; --card:#fff; --text:#1e1e1e; --text2:#6b6b6b;
-  --accent:#2d7d46; --accentL:#e8f5e9; --border:#e8e5df;
-  --tag:#f7f6f2; --ok:#2e7d32; --okL:#e8f5e9;
-  --warn:#b26a00; --warnL:#fff3e0;
-  --danger:#c0392b; --dangerL:#fde8e5;
-  --minwoo:#3b82f6; --minwooL:#dbeafe;
-  --minjun:#f59e0b; --minjunL:#fef3c7;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);font-family:'Pretendard Variable',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--text);line-height:1.6}
-#root{max-width:480px;margin:0 auto;padding:16px 16px 100px}
-header{text-align:center;margin-bottom:20px;position:relative;padding-right:90px}
-header h1{font-size:24px;font-weight:700;margin-bottom:4px}
-header h1 span{color:var(--accent)}
-header .sub{font-size:14px;color:var(--text2)}
-header .parent-link{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text2);text-decoration:none;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card)}header .parent-link:hover{border-color:var(--accent);color:var(--accent)}
-.sync{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--tag);color:var(--text2);margin-bottom:16px}
-.sync.on{background:var(--okL);color:var(--ok)}
-.sync.off{background:var(--warnL);color:var(--warn)}
-.card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.card h2{font-size:18px;font-weight:700;margin-bottom:16px}
-.dinner-menu{font-size:16px;line-height:1.7;padding:12px;background:#faf9f6;border-radius:10px;margin-bottom:12px}
-.dinner-menu b{color:var(--text)}
-.dinner-meta{display:flex;gap:12px;font-size:13px;color:var(--text2);flex-wrap:wrap;margin-bottom:16px}
-.dinner-photo{width:100%;border-radius:10px;margin-top:12px;display:none}
-.checkin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.checkin-btn{padding:16px 12px;border-radius:12px;border:2px solid var(--border);background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:all .15s}
-.checkin-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
-.checkin-btn small{font-size:11px;font-weight:500;opacity:.8}
-.checkin-btn.minwoo{border-color:var(--minwoo);color:var(--minwoo);background:var(--minwooL)}
-.checkin-btn.minwoo.on{background:var(--minwoo);border-color:var(--minwoo);color:#fff}
-.checkin-btn.minjun{border-color:var(--minjun);color:var(--minjun);background:var(--minjunL)}
-.checkin-btn.minjun.on{background:var(--minjun);border-color:var(--minjun);color:#fff}
-.status-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;display:none}
-.status-btn{padding:8px 6px;border-radius:8px;border:1px solid var(--border);background:#fff;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
-.status-btn.home{border-color:var(--ok);color:var(--ok)}
-.status-btn.out{border-color:var(--minjun);color:var(--minjun)}
-.status-btn.skip{border-color:var(--danger);color:var(--danger);background:var(--dangerL)}
-.checkin-opt{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border:2px solid var(--border);border-radius:12px;cursor:pointer;transition:all .15s}
-.checkin-opt:has(input:checked){border-color:var(--accent)!important;background:var(--accentL)!important;box-shadow:0 0 0 3px var(--accentL);}
-.checkin-opt:active{transform:scale(0.98);}
-.checkin-opt input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
-.checkin-opt input[type="time"]{padding:6px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--text);width:auto}
-.checkin-opt input[type="time"]:focus{outline:none;border-color:var(--accent)}
-.checkin-opt span{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap}
-.checkin-status{margin-top:10px;padding:10px;border-radius:8px;text-align:center;font-weight:700;font-size:13px;display:none}
-.checkin-status.minwoo{background:#f0fdf4;color:var(--ok)}
-.checkin-status.minjun{background:#fef3c7;color:var(--warn)}
-.photo-upload{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.photo-upload input[type="file"]{display:none}
-.photo-upload label{flex:1;padding:12px;border:2px dashed var(--border);border-radius:10px;text-align:center;cursor:pointer;color:var(--text2);font-size:14px;transition:all .15s}
-.photo-upload label:hover{border-color:var(--accent);color:var(--accent);background:var(--accentL)}
-.photo-preview{width:100%;border-radius:10px;margin-top:12px;display:none}
-.dinner-photo{width:100%;border-radius:10px;margin-top:12px;display:none;cursor:pointer}
-.time-edit-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:20px}
-.time-edit-modal.show{display:flex}
-.time-edit-modal-content{background:var(--card);border-radius:16px;padding:24px;width:100%;max-width:360px}
-.time-edit-modal h3{margin-bottom:16px;font-size:18px;text-align:center}
-.time-edit-modal .time-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
-.time-edit-modal .time-btn{padding:12px;border:2px solid var(--border);border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
-.time-edit-modal .time-btn:hover{border-color:var(--accent);background:var(--accentL)}
-.time-edit-modal .time-btn.selected{border-color:var(--accent);background:var(--accent);color:#fff}
-.time-edit-modal .time-custom{display:flex;gap:8px;margin-bottom:16px}
-.time-edit-modal .time-custom input{flex:1;padding:12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:16px}
-.time-edit-modal .time-btns{display:flex;gap:8px}
-.time-edit-modal .time-btns button{flex:1;padding:12px;border-radius:8px;border:1px solid var(--border);background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
-.time-edit-modal .time-btns button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.photo-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.9);z-index:1001;align-items:center;justify-content:center;padding:20px}
-.photo-modal.show{display:flex}
-.photo-modal img{max-width:90%;max-height:90%;border-radius:8px}
-.photo-modal .close-btn{position:absolute;top:20px;right:20px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:none;font-size:24px;cursor:pointer}
-.memo-row{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-.memo-row select,.memo-row input{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px}
-.memo-row button{width:100%;padding:10px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.memo-list{margin-top:12px}
-.memo-item{background:#faf9f6;border-radius:10px;padding:12px;margin-bottom:8px;border-left:3px solid var(--accent);animation:slideIn .2s ease}
-.memo-item.minwoo{border-left-color:var(--minwoo)}
-.memo-item.minjun{border-left-color:var(--minjun)}
-.memo-item.done{opacity:.5;background:#f0f0f0}
-.memo-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.memo-name{font-weight:700;font-size:13px}
-.memo-name.minwoo{color:var(--minwoo)}
-.memo-name.minjun{color:var(--minjun)}
-.memo-time{font-size:11px;color:var(--text2);margin-left:auto}
-.memo-text{font-size:13.5px;line-height:1.6}
-.memo-item.done .memo-text{text-decoration:line-through;color:var(--text2)}
-@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
-footer{text-align:center;padding-top:24px;border-top:1px solid var(--border);font-size:11px;color:var(--text2);line-height:1.8}
+
+  :root {
+    --bg: #f2f0eb;
+    --card: #ffffff;
+    --text: #1e1e1e;
+    --text-secondary: #6b6b6b;
+    --accent: #c0392b;
+    --accent-light: #fde8e5;
+    --border: #e8e5df;
+    --tag-bg: #f7f6f2;
+    --ok: #2e7d32;
+    --ok-bg: #e8f5e9;
+    --amber: #b26a00;
+    --amber-bg: #fff3e0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+  }
+  #root { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Sticky nav */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; gap: 6px; overflow-x: auto; padding: 10px 0;
+    margin: -10px 0 20px;
+    background: rgba(242,240,235,.92);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a {
+    flex: none; text-decoration: none; color: var(--text-secondary);
+    font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--border); white-space: nowrap;
+    transition: all .15s;
+  }
+  .nav a:hover { color: var(--accent); border-color: var(--accent); }
+  .nav a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+  header h1 span { color: var(--accent); }
+  header .subtitle { font-size: 15px; color: var(--text-secondary); }
+  header .subtitle strong { color: var(--text); }
+  .badge-row { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--tag-bg); color: var(--text-secondary); }
+  .badge.warn { background: var(--accent-light); color: var(--accent); }
+  .badge.success { background: var(--ok-bg); color: var(--ok); }
+
+  /* D-day banner */
+  .dday {
+    background: linear-gradient(135deg, #c0392b 0%, #e17055 100%);
+    color: #fff; border-radius: 16px; padding: 22px 26px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .dday .left .label { font-size: 13px; opacity: .85; font-weight: 500; }
+  .dday .left .big { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .dday .right { text-align: right; font-size: 13px; opacity: .95; line-height: 1.7; }
+  .dday .right b { font-size: 15px; }
+
+  /* Summary cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 40px; }
+  .summary-card { background: var(--card); border-radius: 14px; padding: 18px 20px; border: 1px solid var(--border); }
+  .summary-card .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 4px; }
+  .summary-card .value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .summary-card .value.accent { color: var(--accent); }
+  .summary-card .sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Section */
+  .section { margin-bottom: 44px; scroll-margin-top: 64px; }
+  .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section-title .emoji { font-size: 20px; }
+
+  /* Checklist card */
+  .check-card { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 20px 22px; }
+  .check-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .check-count { font-size: 14px; color: var(--text-secondary); }
+  .check-count b { color: var(--accent); font-size: 16px; }
+  .progress { height: 8px; background: var(--tag-bg); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg,#c0392b,#e17055); transition: width .25s ease; }
+
+  .group { margin-bottom: 18px; }
+  .group:last-of-type { margin-bottom: 8px; }
+  .group-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .group-title .n { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; transition: background .15s; position: relative; }
+  .item:hover { background: #faf9f6; }
+  .item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .item:focus-within .box { box-shadow: 0 0 0 3px var(--accent-light); }
+  .box {
+    flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #cfcac0;
+    background: #fff; margin-top: 1px; position: relative; transition: all .15s;
+  }
+  .item input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .item input:checked + .box::after {
+    content: ""; position: absolute; left: 6.5px; top: 2.5px; width: 5px; height: 10px;
+    border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .item .name { font-weight: 600; font-size: 14.5px; }
+  .item .qty { font-size: 13px; color: var(--text-secondary); }
+  .item .note { font-size: 12.5px; color: var(--text-secondary); margin-top: 1px; }
+  .item input:checked ~ .txt .name { text-decoration: line-through; color: var(--text-secondary); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tag.req { background: var(--accent-light); color: var(--accent); }
+  .tag.opt { background: var(--tag-bg); color: var(--text-secondary); }
+
+  /* 품목별 메모 */
+  .memo-row { margin: -4px 0 10px 40px; }
+  .memo-input {
+    width: 100%; font-family: inherit; font-size: 12.5px; line-height: 1.55;
+    padding: 7px 11px; border: 1px dashed #ddd8ce; border-radius: 9px;
+    background: #fdfcf9; color: var(--text); resize: none; overflow: hidden;
+    min-height: 33px; transition: border-color .15s, background .15s;
+  }
+  .memo-input::placeholder { color: #c2bcb1; }
+  .memo-input:focus { outline: none; border-style: solid; border-color: var(--accent); background: #fff; }
+  .memo-input.has-value { border-style: solid; border-color: #f0d99b; background: #fffdf5; }
+
+  .skip-list { margin: 6px 0 0 30px; font-size: 12.5px; color: #9b968c; line-height: 1.9; }
+  .skip-list s { text-decoration-color: #cfcac0; }
+
+  .check-actions { display: flex; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 140px; padding: 11px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: #fff; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text);
+    cursor: pointer; transition: all .15s;
+  }
+  .btn:hover { background: #faf9f6; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #a93226; }
+
+  /* Table */
+  .table-wrap { background: var(--card); border-radius: 14px; border: 1px solid var(--border); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th { background: #faf9f6; text-align: left; padding: 13px 16px; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+  tbody td { padding: 11px 16px; border-bottom: 1px solid #f0ede8; vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #faf9f6; }
+  .budget-table td:last-child, .budget-table th:last-child { text-align: right; white-space: nowrap; }
+  .budget-table tr.total td { font-weight: 700; background: #faf9f6; color: var(--accent); }
+
+  /* Savings cards */
+  .save-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .save-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+  .save-card .s-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .save-card .s-emoji { font-size: 20px; }
+  .save-card .s-title { font-size: 14.5px; font-weight: 700; }
+  .save-card .s-body { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+  .save-card .s-body b { color: var(--accent); }
+  .save-card.hot { border-color: #f0a500; background: #fffdf7; }
+
+  /* Recipe cards */
+  .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+  .recipe-card { background: var(--card); border-radius: 14px; border: 1px solid var(--border); overflow: hidden; }
+  .recipe-card-header { padding: 15px 20px 12px; border-bottom: 1px solid var(--border); }
+  .recipe-card-header .r-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .recipe-card-header .r-meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .recipe-card-header .r-meta .pill { background: var(--tag-bg); padding: 1px 8px; border-radius: 999px; }
+  .recipe-card-body { padding: 14px 20px 18px; }
+  .recipe-card-body .r-subtitle { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .recipe-card-body .r-ingredients { font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
+  .recipe-card-body .r-steps { font-size: 13px; line-height: 1.7; padding-left: 18px; }
+  .recipe-card-body .r-steps li { margin-bottom: 4px; }
+  .recipe-card-body .r-steps li::marker { color: var(--accent); font-weight: 700; }
+  .recipe-card-body .r-tip { margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: #fff8e1; font-size: 12px; line-height: 1.6; border-left: 3px solid #ffc107; }
+  .recipe-card-body .r-tip b { color: var(--amber); }
+
+  /* Table setting diagram */
+  .je-table { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px 20px; }
+  .je-altar { text-align: center; font-weight: 700; font-size: 14px; color: var(--accent); padding: 10px; border-bottom: 2px solid var(--accent-light); margin-bottom: 16px; }
+  .je-altar small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-top: 2px; }
+  .je-line { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .je-label { flex: none; width: 46px; font-size: 11px; font-weight: 700; color: #a8a29a; text-align: right; letter-spacing: .03em; }
+  .je-cells { flex: 1; display: flex; gap: 8px; }
+  .je-cell { flex: 1 1 0; min-width: 0; background: var(--tag-bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 6px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .je-cell small { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-secondary); margin-top: 1px; }
+  .je-cell.hi { background: var(--accent-light); border-color: #f0c4bd; color: var(--accent); }
+  .je-cell.hi small { color: #b5534a; }
+  .je-note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 12px; line-height: 1.7; }
+
+  /* Timeline */
+  .timeline { display: grid; gap: 10px; }
+  .tl-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .tl-date { flex: none; width: 92px; font-weight: 700; font-size: 14px; color: var(--accent); }
+  .tl-date small { display: block; font-weight: 500; font-size: 11px; color: var(--text-secondary); }
+  .tl-body { flex: 1; font-size: 14px; }
+  .tl-body span { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+  .tl-item.today { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+  /* Memo */
+  .memo { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 18px 22px; font-size: 13.5px; line-height: 2; color: var(--text-secondary); }
+  .memo .strike { text-decoration: line-through; color: #b9b3a8; }
+
+  /* Notice */
+  .notice { background: var(--amber-bg); border-left: 4px solid #f0a500; border-radius: 10px; padding: 14px 18px; font-size: 13.5px; line-height: 1.7; margin-top: 14px; }
+  .notice b { color: var(--amber); }
+
+  /* Sync */
+  .sync-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; padding: 4px 11px; border-radius: 999px; background: var(--tag-bg); color: var(--text-secondary); }
+  .sync-status.ok { background: #e8f5ec; color: #1e7a43; }
+  .sync-status.off { background: var(--accent-light); color: var(--accent); }
+  .share-panel { margin-top: 14px; padding: 16px 18px; background: var(--tag-bg); border: 1px solid var(--border); border-radius: 12px; }
+  .share-panel .share-title { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.6; }
+  .share-panel input { width: 100%; padding: 9px 11px; font-size: 12.5px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text-secondary); }
+  .share-panel .share-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .share-panel img { display: block; margin: 14px auto 0; border-radius: 10px; background: #fff; padding: 8px; border: 1px solid var(--border); }
+  .sync-notice { font-size: 12.5px; line-height: 1.7; background: #fff8e6; border: 1px solid #f0d99b; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; color: var(--text-secondary); }
+  .sync-notice a { color: var(--accent); font-weight: 600; word-break: break-all; }
+
+  /* Footer */
+  footer { text-align: center; padding-top: 40px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-secondary); line-height: 1.9; }
+  footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    #root { padding: 20px 16px 60px; }
+    header h1 { font-size: 22px; }
+    .dday { padding: 18px 20px; }
+    .dday .left .big { font-size: 22px; }
+    .dday .right { text-align: left; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .tl-date { width: 74px; font-size: 13px; }
+    .recipe-grid { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    thead th, tbody td { padding: 10px 12px; }
+  }
+
+
+  /* ===== 편집 UI (알뜰이 2026-12-02 추가) ===== */
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 6px; }
+  .mini {
+    padding:7px 11px; border-radius:9px; border:1px solid var(--border); background:#fff;
+    font-family:inherit; font-size:12.5px; font-weight:600; color:var(--text-secondary);
+    cursor:pointer; transition:all .15s;
+  }
+  .mini:hover { border-color:var(--accent); color:var(--accent); }
+  .mini.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .mini.primary:hover { opacity:.9; color:#fff; }
+  .edit-hint { font-size:12.5px; color:var(--amber); background:var(--amber-bg); border-radius:9px; padding:9px 12px; margin:6px 0 14px; line-height:1.6; }
+  .edit-row { padding:8px 0; border-bottom:1px dashed #e8e5df; }
+  .edit-row:last-child { border-bottom:none; }
+  .edit-line1 { display:grid; grid-template-columns: 1.6fr .9fr auto; gap:6px; margin-bottom:6px; }
+  .edit-line2 { display:grid; grid-template-columns: .8fr .8fr 1.6fr; gap:6px; align-items:end; }
+  .edit-row input {
+    width:100%; font-family:inherit; font-size:13px; padding:8px 9px; border:1px solid var(--border);
+    border-radius:8px; background:#fff; min-width:0; color:var(--text);
+  }
+  .edit-row input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-light); }
+  .edit-line2 .fl { display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:600; color:var(--text-secondary); }
+  .edit-row .del { padding:9px 11px; align-self:end; }
+  .add-item { margin:6px 0 0 30px; border-style:dashed; }
+  .del-g { margin-left:auto; border-color:#e3b7b1; color:#c0392b; }
+  .price-tag { font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-light); padding:1px 7px; border-radius:999px; }
+  .paid-tag { font-size:12px; font-weight:700; color:var(--ok); background:var(--ok-bg); padding:1px 7px; border-radius:999px; }
+  .item input:checked + .box { background:var(--accent); border-color:var(--accent); }
+  .sync-status { font-size:12px; color:var(--text-secondary); }
+  .tl-item.today .tl-date { color:var(--accent); }
+  @media (max-width: 560px){
+    .edit-line1 { grid-template-columns: 1.3fr .7fr auto; }
+    .edit-line2 { grid-template-columns: 1fr 1fr; }
+    .edit-line2 .fl:nth-child(3) { grid-column: 1 / -1; }
+  }
+
 </style>
 </head>
 <body>
 <div id="root">
+
   <header>
-    <h1>🏠 <span>알뜰이</span> 우리 집</h1>
-    <p class="sub">오늘 저녁 뭐 먹지? · 준비물 말해줘</p>
-    <a href="budget.html" style="position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text2);text-decoration:none;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card)">🔒 부모 모드</a>
+    <h1>🕯️ <span>알뜰이</span> 아버님 기제사 준비</h1>
+    <p class="subtitle"><strong>2026-12-04(금) 기제사</strong> · 장보기 · 레시피 · 상차림 · <b>직접 수정까지</b></p>
+    <div class="badge-row">
+      <span class="badge warn">박사님 혼자 주도</span>
+      <span class="badge">어머님 모시고 이동</span>
+      <span class="badge success">전날(목) 90% 완료</span>
+      <span class="badge success">금요일 조리 2시간</span>
+    </div>
   </header>
-  <div id="syncBadge" class="sync off">⚪ 오프라인 · 로컬 저장 중</div>
 
-  <section class="card" id="todayDinner">
-    <h2>🍽️ 오늘 저녁</h2>
-    <div class="dinner-menu" id="dinnerMenu">
-      <div style="color:var(--text2);text-align:center;padding:20px">아직 저녁 메뉴가 정해지지 않았어요<br><small>부모님이 입력해주시면 여기에 보여요</small></div>
+  <nav class="nav" id="nav">
+    <a href="#checklist">🛒 장보기</a>
+    <a href="#recipe">🍳 레시피</a>
+    <a href="#table">🍽️ 상차리기</a>
+    <a href="#save">💰 절감</a>
+    <a href="#leftover">♻️ 남은 음식</a>
+    <a href="#budget">📊 예산</a>
+    <a href="#schedule">📅 일정</a>
+    <a href="#memo">📝 원본 메모</a>
+  </nav>
+
+  <div class="dday">
+    <div class="left">
+      <div class="label">제사까지</div>
+      <div class="big" id="ddayBig">D-2</div>
     </div>
-    <div id="dinnerMeta" style="display:none" class="dinner-meta">
-      <span id="dinnerTime" style="cursor:pointer" onclick="editDinnerTime()"></span>
-      <span id="dinnerPlace"></span>
+    <div class="right">
+      기제사 <b>12/4(금)</b> · 오늘 <b id="todayStr">12/2(수)</b><br>
+      <span id="ddayMsg">오늘은 <b>장보기 날</b> — 시장 → 마트 → 떡 주문 → 저녁 불리기</span>
     </div>
-    <div style="margin-top:12px">
-      <div class="photo-upload" style="display:flex;gap:8px;flex-wrap:wrap">
-        <input type="file" id="dinnerPhotoInput" accept="image/*" onchange="uploadDinnerPhoto(this)" style="display:none">
-        <label for="dinnerPhotoInput" style="flex:1;padding:12px;border:2px dashed var(--border);border-radius:10px;text-align:center;cursor:pointer;color:var(--text2);font-size:14px;transition:all .15s">📷 저녁 사진 올리기</label>
-      </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">예상 지출 (리스트 합)</div>
+      <div class="value accent" id="sumExpected">—</div>
+      <div class="sub" id="sumExpectedSub">소갈비 기준 · 돼지면 2.5만↓</div>
     </div>
-    <img id="dinnerPhoto" class="dinner-photo" alt="저녁 사진" onclick="openPhotoModal(this.src)">
-
-<section class="card">
-    <h2>👨‍👦 오늘 저녁 어떻게 먹니?</h2>
-    
-    <!-- 민우 박스 - 전체 너비 -->
-    <div style="border:2px solid var(--minwoo);border-radius:16px;padding:16px;background:linear-gradient(135deg,var(--minwooL) 0%,#fff 100%);margin-bottom:16px">
-      <div style="font-weight:800;color:var(--minwoo);font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:6px">👦 민우</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <label class="checkin-opt" data-child="minwoo" data-value="집에서 먹음">
-          <input type="checkbox" name="cin_minwoo_home" value="집에서 먹음" onchange="setCheckin('minwoo','집에서 먹음')" style="width:20px;height:20px;accent-color:var(--minwoo);flex-shrink:0">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">🏠 집</span>
-        </label>
-        <div id="minwooTimeWrapper" style="display:none;margin-left:8px;margin-top:-4px;margin-bottom:4px;display:flex;gap:4px;align-items:center">
-          <input type="time" name="cin_minwoo_time" step="1800" min="16:00" max="24:00" value="" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;background:#fff;color:var(--text);width:90px" onchange="setCheckinTime('minwoo',this.value)">
-          <button type="button" onclick="setCheckinTime('minwoo',document.querySelector('input[name=\"cin_minwoo_time\"]').value)" style="padding:4px 6px;font-size:11px;background:var(--accent);color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;flex-shrink:0">저장</button>
-        </div>
-        <label class="checkin-opt" data-child="minwoo" data-value="외식">
-          <input type="checkbox" name="cin_minwoo_out" value="외식" onchange="setCheckin('minwoo','외식')">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">🍽️ 외식</span>
-        </label>
-        <label class="checkin-opt" data-child="minwoo" data-value="안 먹음">
-          <input type="checkbox" name="cin_minwoo_skip" value="안 먹음" onchange="setCheckin('minwoo','안 먹음')">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">❌ 안먹음</span>
-        </label>
-      </div>
-      <div id="cinMinwooStatus" class="checkin-status minwoo"></div>
-      
-      <!-- 민우 사진 미리보기 -->
-      <img id="minwooPhotoPreview" class="dinner-photo" alt="민우 사진" onclick="openPhotoModal(this.src)" style="display:none">
-      
-      <!-- 민우 사진 업로드 -->
-      <div id="minwooPhotoUpload" class="photo-upload" style="display:none;margin-top:12px">
-        <input type="file" id="minwooPhotoInput" accept="image/*" onchange="uploadPhoto('minwoo',this)" style="display:none">
-        <label for="minwooPhotoInput" style="flex:1;padding:12px;border:2px dashed var(--border);border-radius:10px;text-align:center;cursor:pointer;color:var(--text2);font-size:14px;transition:all .15s">📷 민우 사진 올리기</label>
-      </div>
+    <div class="summary-card">
+      <div class="label">실제 지출 (입력분)</div>
+      <div class="value" id="sumPaid">—</div>
+      <div class="sub">편집 모드에서 품목별 입력</div>
     </div>
+    <div class="summary-card">
+      <div class="label">구매 완료</div>
+      <div class="value" id="sumDone">0 / 0</div>
+      <div class="sub">체크하면 자동 집계</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">품목 수</div>
+      <div class="value" id="sumItems">0종</div>
+      <div class="sub">추가·삭제 자유</div>
+    </div>
+  </div>
 
-    <!-- 민준 박스 - 전체 너비, 민우 아래 -->
-    <div style="border:2px solid var(--minjun);border-radius:16px;padding:16px;background:linear-gradient(135deg,var(--minjunL) 0%,#fff 100%)">
-      <div style="font-weight:800;color:var(--minjun);font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:6px">👦 민준</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <label class="checkin-opt" data-child="minjun" data-value="집에서 먹음">
-          <input type="checkbox" name="cin_minjun_home" value="집에서 먹음" onchange="setCheckin('minjun','집에서 먹음')" style="width:20px;height:20px;accent-color:var(--minjun);flex-shrink:0">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">🏠 집</span>
-        </label>
-        <div id="minjunTimeWrapper" style="display:none;margin-left:8px;margin-top:-4px;margin-bottom:4px;display:flex;gap:4px;align-items:center">
-          <input type="time" name="cin_minjun_time" step="1800" min="16:00" max="24:00" value="" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;background:#fff;color:var(--text);width:90px" onchange="setCheckinTime('minjun',this.value)">
-          <button type="button" onclick="setCheckinTime('minjun',document.querySelector('input[name=\"cin_minjun_time\"]').value)" style="padding:4px 6px;font-size:11px;background:var(--accent);color:#fff;border:none;border-radius:4px;cursor:pointer;white-space:nowrap;flex-shrink:0">저장</button>
-        </div>
-        <label class="checkin-opt" data-child="minjun" data-value="외식">
-          <input type="checkbox" name="cin_minjun_out" value="외식" onchange="setCheckin('minjun','외식')">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">🍽️ 외식</span>
-        </label>
-        <label class="checkin-opt" data-child="minjun" data-value="안 먹음">
-          <input type="checkbox" name="cin_minjun_skip" value="안 먹음" onchange="setCheckin('minjun','안 먹음')">
-          <span style="font-size:15px;font-weight:600;color:var(--text);white-space:nowrap">❌ 안먹음</span>
-        </label>
+  <!-- Checklist -->
+  <section class="section" id="checklist">
+    <div class="section-title"><span class="emoji">🛒</span>제사 장보기 체크리스트 <span style="font-size:13px;font-weight:500;color:var(--text-secondary)">직접 고칠 수 있음</span></div>
+    <div class="check-card">
+      <div class="check-top">
+        <div class="check-count"><b id="cnt">0</b> / <span id="tot">0</span>개 구매 완료 · 예상 <b id="cntPrice">0원</b></div>
+        <div id="syncStatus" class="sync-status">🔄 연결 중…</div>
       </div>
-      <div id="cinMinjunStatus" class="checkin-status minjun"></div>
+      <div class="progress"><i id="bar"></i></div>
 
-      <!-- 민준 사진 미리보기 -->
-      <img id="minjunPhotoPreview" class="dinner-photo" alt="민준 사진" onclick="openPhotoModal(this.src)" style="display:none">
+      <div class="toolbar">
+        <button class="mini primary" id="btnEdit">✏️ 편집 모드</button>
+        <button class="mini" id="btnAddGroup">➕ 그룹 추가</button>
+        <button class="mini" id="btnExport">💾 내보내기</button>
+        <button class="mini" id="btnImport">📥 가져오기</button>
+        <button class="mini" id="btnReset">♻️ 원본 복원</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      </div>
+      <div class="edit-hint" id="editHint" hidden>
+        값을 직접 고치면 <b>이 기기에 즉시 저장</b>되고 폰·PC에 자동 반영됩니다(동기화). 🗑 로 품목 삭제, 아래 <b>➕ 품목 추가</b>로 추가.
+      </div>
 
-      <!-- 민준 사진 업로드 -->
-      <div id="minjunPhotoUpload" class="photo-upload" style="display:none;margin-top:12px">
-        <input type="file" id="minjunPhotoInput" accept="image/*" onchange="uploadPhoto('minjun',this)" style="display:none">
-        <label for="minjunPhotoInput" style="flex:1;padding:12px;border:2px dashed var(--border);border-radius:10px;text-align:center;cursor:pointer;color:var(--text2);font-size:14px;transition:all .15s">📷 민준 사진 올리기</label>
+      <div id="groups"></div>
+
+      <div class="check-actions">
+        <button class="btn primary" id="copy">📋 장보기 목록 복사</button>
+        <button class="btn" id="btnUncheckAll">체크 전체 해제</button>
       </div>
     </div>
+    <div class="notice">
+      <b>먼저 확인!</b> 집에 있는 재료(밤·대추·묵가루·향초)는 <b>⑤ 그룹</b>에서 체크하고, 없으면 그대로 사면 됩니다.
+      집안에 따라 <b>마늘·파 등 오신채</b>를 쓰지 않으니 레시피 양념은 집안 방식에 맞추세요.
+    </div>
+  </section>
 
-    <div id="memoList" class="memo-list"></div>
+  <!-- Recipes -->
+  <section class="section" id="recipe">
+    <div class="section-title"><span class="emoji">🍳</span>제사 음식 레시피 <span style="font-size:13px;font-weight:500;color:var(--text-secondary)">8종</span></div>
+    <div class="recipe-grid" id="recipeGrid"></div>
+    <div class="notice">
+      <b>제사 조리 공통 원칙</b> 간은 평소보다 <b>심심하게</b>, 국물은 <b>맑게</b>. 마늘·파·고춧가루 등 자극적 양념은 집안 전통에 따라 빼기도 합니다.
+    </div>
+  </section>
 
-    <!-- 메모/요청사항 입력 -->
-    <div class="card" style="margin-top:16px">
-      <h2>📝 요청사항·준비물</h2>
-      <div class="memo-row">
-        <select id="memoChild" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px">
-          <option value="minwoo">👦 민우</option>
-          <option value="minjun">👦 민준</option>
-        </select>
-        <input type="text" id="memoText" placeholder="예: 내일 체육복 필요, 학용품 사주세요, 용돈 5천원만..." style="flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px">
-        <button onclick="addMemo()" style="width:auto;padding:10px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">등록</button>
+  <!-- Table setting -->
+  <section class="section" id="table">
+    <div class="section-title"><span class="emoji">🍽️</span>제사상 차리기</div>
+
+    <div class="je-table">
+      <div class="je-altar">⚱️ 신위 (지방 · 사진)<small>신위 쪽이 위 · 아래로 갈수록 아래 열</small></div>
+      <div class="je-line"><span class="je-label">1열</span><div class="je-cells">
+        <div class="je-cell hi">제주<small>술</small></div>
+        <div class="je-cell">잔<small>술잔</small></div>
+        <div class="je-cell hi">제주<small>술</small></div>
+      </div></div>
+      <div class="je-line"><span class="je-label">2열</span><div class="je-cells">
+        <div class="je-cell hi">탕국<small>갱 · 중앙</small></div>
+        <div class="je-cell hi">산적<small>적 · 중앙</small></div>
+      </div></div>
+      <div class="je-line"><span class="je-label">3열</span><div class="je-cells">
+        <div class="je-cell hi">육전<small>전</small></div>
+        <div class="je-cell">계란지단<small>고명</small></div>
+      </div></div>
+      <div class="je-line"><span class="je-label">4열</span><div class="je-cells">
+        <div class="je-cell">황태포<small>포 · 좌</small></div>
+        <div class="je-cell">고사리나물</div>
+        <div class="je-cell">도라지나물</div>
+        <div class="je-cell">무나물</div>
+      </div></div>
+      <div class="je-line"><span class="je-label">5열</span><div class="je-cells">
+        <div class="je-cell">조기<small>어 · 동(東)</small></div>
+        <div class="je-cell">갈비<small>육 · 서(西)</small></div>
+      </div></div>
+      <div class="je-line"><span class="je-label">6열</span><div class="je-cells">
+        <div class="je-cell">대추</div>
+        <div class="je-cell">밤</div>
+        <div class="je-cell">배</div>
+        <div class="je-cell">사과</div>
+        <div class="je-cell">꽃감</div>
+      </div></div>
+      <div class="je-note">조율이시(대추→밤→배→감) 순서 · 홍동백서(붉은 과일 동쪽, 흰 과일 서쪽)</div>
+    </div>
+
+    <div class="notice">
+      <b>방향 기준</b> 동·서는 <b>신위에서 바라본 방향</b> 기준이며, 진설법은 <b>집안·지역마다 다릅니다</b>. 위 배치도는 일반적인 5열 진설을 우리 간소화 품목에 맞춘 예시이니, <b>집안 전통을 우선</b>하세요.
+    </div>
+
+    <div class="section-title" style="font-size:15px;margin-top:26px"><span class="emoji">📐</span>진설 원칙 (핵심 6가지)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>원칙</th><th>뜻</th><th>우리 상 적용</th></tr></thead>
+        <tbody>
+          <tr><td>조율이시</td><td>대추 → 밤 → 배 → 감 순서로 놓는다</td><td>대추·밤·배·사과 순</td></tr>
+          <tr><td>홍동백서</td><td>붉은 과일은 동쪽, 흰 과일은 서쪽</td><td>대추·사과(붉음) / 배(흰색)</td></tr>
+          <tr><td>어동육서</td><td>생선은 동쪽, 고기는 서쪽</td><td>조기 ↔ 갈비</td></tr>
+          <tr><td>두동미서</td><td>생선 머리는 동쪽, 꼬리는 서쪽</td><td>조기 머리를 동쪽으로</td></tr>
+          <tr><td>좌포우혜</td><td>왼쪽에 포, 오른쪽에 식혜</td><td>황태포를 왼쪽에</td></tr>
+          <tr><td>숙서생동</td><td>익힌 음식은 서쪽, 생것은 동쪽</td><td>조리한 나물·전을 서쪽으로</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-title" style="font-size:15px;margin-top:26px"><span class="emoji">🧺</span>차리는 순서</div>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-date">①</div><div class="tl-body"><b>상 방향 정하기</b><span>신위를 북쪽에 두고 상을 놓는다 · 동·서 방향을 먼저 확정</span></div></div>
+      <div class="tl-item"><div class="tl-date">②</div><div class="tl-body"><b>1~2열 — 술 · 적 · 갱</b><span>제주와 술잔, 탕국(갱)과 산적(적)을 중앙에</span></div></div>
+      <div class="tl-item"><div class="tl-date">③</div><div class="tl-body"><b>3~4열 — 전 · 고명 · 포 · 나물</b><span>육전·계란지단, 황태포(포), 나물 3종(고사리·도라지·무)</span></div></div>
+      <div class="tl-item"><div class="tl-date">④</div><div class="tl-body"><b>5열 — 어동육서</b><span>조기(동)와 갈비(서)를 방향 맞춰</span></div></div>
+      <div class="tl-item"><div class="tl-date">⑤</div><div class="tl-body"><b>6열 — 과일</b><span>조율이시 · 홍동백서 순서로</span></div></div>
+      <div class="tl-item"><div class="tl-date">⑥</div><div class="tl-body"><b>마무리 점검</b><span>지방·축문 위치, 향·초, 술잔 최종 확인</span></div></div>
+    </div>
+  </section>
+
+
+
+  <!-- Savings -->
+  <section class="section" id="save">
+    <div class="section-title"><span class="emoji">💰</span>절감 포인트</div>
+    <div class="save-grid" id="saveGrid"></div>
+    <div class="notice">
+      <b>알뜰이 6월 교훈</b> 대형마트 충동구매가 식비 초과의 주범이었습니다(전체 36%).
+      이번엔 <b>리스트에 있는 것만</b> 사고, 리스트 밖 구매는 금지입니다.
+    </div>
+  </section>
+
+  <!-- Leftovers -->
+  <section class="section" id="leftover">
+    <div class="section-title"><span class="emoji">♻️</span>제사 후 — 남은 음식 처리</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>음식</th><th>보관</th><th>활용</th></tr></thead>
+        <tbody>
+          <tr><td>갈비 · 탕국</td><td>냉장 2~3일 (국물 분리 보관)</td><td>갈비찜밥 · 탕국 재가열</td></tr>
+          <tr><td>전 · 산적</td><td>냉동 가능</td><td>팬 재가열 · 도시락 반찬</td></tr>
+          <tr><td>나물 3종</td><td>냉장 2~3일</td><td>비빔밥 · 볶음밥</td></tr>
+          <tr><td>조기</td><td>냉장 1~2일</td><td>살 발라 조기무침 · 조기전</td></tr>
+          <tr><td>계란지단</td><td>냉장 1~2일</td><td>김밥 · 덮밥 고명</td></tr>
+          <tr><td>제수용 과일</td><td>빨리 무름 → 우선 소진</td><td>잼 · 주스 · 과일샐러드</td></tr>
+          <tr><td>밤 · 대추 · 황태포</td><td>서늘한 곳 / 냉동</td><td>간식 · 대추차 · 북엇국</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">
+      <b>알뜰이 원칙 — 버리지 않기</b> 남은 음식은 <b>한 끼 분량으로 소분해 냉동</b>하면 제사 후 며칠 식비가 그대로 절감됩니다. 상에 올린 음식은 <b>제사 후 바로 냉장</b>이 안전합니다.
+    </div>
+  </section>
+
+
+
+  <!-- Budget -->
+  <section class="section" id="budget">
+    <div class="section-title"><span class="emoji">📊</span>예산 (리스트에서 자동 계산)</div>
+    <div class="table-wrap">
+      <table class="budget-table">
+        <thead><tr><th>그룹</th><th>품목</th><th>예상</th><th>실지출</th></tr></thead>
+        <tbody id="budgetBody"></tbody>
+      </table>
+    </div>
+    <div class="notice">
+      <b>이 표는 자동입니다.</b> 편집 모드에서 가격·실지출을 고치면 합계가 바로 바뀝니다.
+      예상 합계는 <b>소갈비 38,000원 기준</b>이며, 돼지갈비로 바꾸면 약 <b>25,000원</b> 줄어듭니다.
+    </div>
+  </section>
+
+  <!-- Timeline -->
+  <section class="section" id="schedule">
+    <div class="section-title"><span class="emoji">📅</span>3일 일정 — <b>목요일 밤까지 90%</b></div>
+    <div class="timeline">
+      <div class="tl-item" data-day="2026-12-01">
+        <div class="tl-date">12/1<small>화 · D-3</small></div>
+        <div class="tl-body"><b>✅ 계획 확정</b><span>와이프 목록 정리 · 누락 5건 점검 · 예산 산출 · 레시피 확정</span></div>
       </div>
+      <div class="tl-item" data-day="2026-12-02">
+        <div class="tl-date">12/2<small>수 · D-2</small></div>
+        <div class="tl-body"><b>🛒 장보기 · 불리기</b><span>
+          오전 <b>전통시장</b> — 조기·고사리·도라지·과일<br>
+          오전 <b>마트/정육점</b> — 갈비·육전감·양지·가공품<br>
+          <b>📞 제사떡 주문 전화</b> (당일 +30%)<br>
+          저녁 <b>묵가루 물 담그기</b>(6~8시간) · 건고사리 불리기</span></div>
+      </div>
+      <div class="tl-item" data-day="2026-12-03">
+        <div class="tl-date">12/3<small>목 · D-1</small></div>
+        <div class="tl-body"><b>손질 · 핏물 (90% 완료 목표)</b><span>
+          아침 <b>묵 쑤기</b> → 오전 <b>조기 손질·소금간·말리기</b><br>
+          <b>갈비 핏물</b>(2~3시간, 물 2~3회) · <b>산적 꽂기</b><br>
+          갈비야채 · 밤치기 · 도라지 소금물<br>
+          저녁 육전 밑간 · 시금치·고사리 다듬기</span></div>
+      </div>
+      <div class="tl-item" data-day="2026-12-04">
+        <div class="tl-date">12/4<small>금 · 당일</small></div>
+        <div class="tl-body"><b>조리 · 제사 (2시간 안에)</b><span>
+          갈비찜(압력 40분) → 육전 → 산적 → 나물 3종 → <b>조기찜</b><br>
+          상 차리기 → 제사 · <b>어머님 모시러 출발</b></span></div>
+      </div>
+    </div>
+    <div class="notice">
+      <b>당일 조리 최소화 원칙</b> — 어머님 모시고 오가야 하므로, <b>당일은 데우고 굽기만</b>.
+      조기·묵·전은 전날 끝내고, 당일은 <b>갈비찜·조기찜·상차림</b>만 남깁니다.
+    </div>
+  </section>
+
+  <!-- Original memo -->
+  <section class="section" id="memo">
+    <div class="section-title"><span class="emoji">📝</span>원본 메모 (와이프 목록 · 누락 점검)</div>
+    <div class="memo">
+      갈비, 햇밤, 대추, 조기, 고사리, 시금치, 무, 도라지, 산적(당근·맛살·햄·파), 육전감, 양지, 사과, 배, 감, 포도, 귤, 골드키위, 바나나, 황태포, 대파, 계란, 밀가루, 두부, 제사떡, 제주(보유)
+      <div style="margin-top:10px;font-size:12.5px"><b>제주(술)</b> = 박사님 보유 확인 ✅ → 구매 불필요</div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>누락 점검 (목록에 없던 것)</th><th>처리</th></tr></thead>
+        <tbody>
+          <tr><td>묵가루</td><td>⑤ 그룹에 추가 — 없으면 목요일 묵 못 쑴</td></tr>
+          <tr><td>향·초</td><td>⑤ 그룹에 추가 — 재고 확인</td></tr>
+          <tr><td>갈비 종류 미정</td><td>소/돼지 결정 필요 (2.5만 차이)</td></tr>
+          <tr><td>제사 시간 미정</td><td>금요일 몇 시인지 → 당일 조리 역산</td></tr>
+          <tr><td>식혜·수정과</td><td>생략 가능 (전통이면 추가)</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
   <footer>
-    🏠 <strong>알뜰이 가족 공유</strong> · 데이터는 자동 동기화됩니다.
+    🕯️ <strong>알뜰이 기제사 준비</strong> · 2026-12-04(금) 아버님 기제사<br>
+    예상가는 시세에 따라 달라집니다 · 값을 직접 고치면 합계가 자동 반영됩니다<br>
+    <span style="font-size:12px">최종 업데이트: 2026-12-02</span>
   </footer>
+
 </div>
 
 <script>
-const KEY='alttul-family-2026';
-const SYNC='https://macbook-pro-54.tail1e8f41.ts.net/api/state';
-const LIST='family-2026';
-const $sync=document.getElementById('syncBadge');
-let data={dinner:{today:{date:'',menu:'',time:'',timeMinjun:'',place:'',photo:''},checkin:{minwoo:'',minjun:''},checkinTime:{minwoo:'',minjun:''},checkinPhoto:{minwoo:'',minjun:''},memos:[],history:[]}};
-let curChild=null;
+const KEY_DATA  = 'alttul-jesa-2026-12-data';
+const KEY_STATE = 'alttul-jesa-2026-12-state';
+const SYNC_BASE = 'https://macbook-pro-54.tail1e8f41.ts.net';
+const SYNC_API  = SYNC_BASE + '/api/state';
+const LIST_ID   = 'jesa-2026-12';
+const META_ID   = '__data__';
 
-function today(){return new Date().toISOString().slice(0,10)}
-function day(d){return ['일','월','화','수','목','금','토'][new Date(d).getDay()]}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){data=v;data.dinner=data.dinner||{today:{date:'',menu:'',time:'',place:'',photo:''},checkin:{minwoo:'',minjun:''},checkinTime:{minwoo:'',minjun:''},checkinPhoto:{minwoo:'',minjun:''},memos:[],history:[]};data.dinner.today=data.dinner.today||{date:'',menu:'',time:'',place:'',photo:''};data.dinner.checkin=data.dinner.checkin||{minwoo:'',minjun:''};data.dinner.checkinTime=data.dinner.checkinTime||{minwoo:'',minjun:''};data.dinner.checkinPhoto=data.dinner.checkinPhoto||{minwoo:'',minjun:''};data.dinner.memos=data.dinner.memos||[];data.dinner.history=data.dinner.history||[]}return data}catch(e){return data}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}push()}
-async function push(){
-  try{
-    await fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({list:LIST,items:data})});
-    $sync.textContent='🟢 온라인 · 동기화됨';$sync.className='sync on';
-  }catch(e){
-    $sync.textContent='⚪ 오프라인 · 로컬 저장 중';$sync.className='sync off';
-  }
-}
-async function pull(){
-  try{
-    const r=await fetch(SYNC+'?list='+LIST+'&_='+Date.now(),{cache:'no-store'});
-    if(r.ok){
-      const j=await r.json();
-      if(j.items){
-        data=merge(data,j.items);
-        localStorage.setItem(KEY,JSON.stringify(data));
-        render();
-      }
-      $sync.textContent='🟢 온라인 · 동기화됨';$sync.className='sync on';
-    }
-  }catch(e){
-    $sync.textContent='⚪ 오프라인 · 로컬 저장 중';$sync.className='sync off';
-  }
-}
-function merge(local,remote){
-  const m=JSON.parse(JSON.stringify(local));
-  if(remote.dinner){
-    const ld=m.dinner, rd=remote.dinner;
-    // checkinTime이 비어있으면 today.time/timeMinjun으로 채움
-    const checkinTime = rd.checkinTime || ld.checkinTime || {minwoo:'',minjun:''};
-    if(!checkinTime.minwoo && (rd.today?.time || ld.today?.time)) checkinTime.minwoo = rd.today?.time || ld.today?.time || '';
-    if(!checkinTime.minjun && (rd.today?.timeMinjun || ld.today?.timeMinjun)) checkinTime.minjun = rd.today?.timeMinjun || ld.today?.timeMinjun || '';
-    
-    m.dinner={
-      today:ld.today||rd.today||{date:'',menu:'',time:'',timeMinjun:'',place:'',photo:''},
-      checkin:rd.checkin||ld.checkin||{minwoo:'',minjun:''},
-      checkinTime: checkinTime,
-      checkinPhoto:rd.checkinPhoto||ld.checkinPhoto||{minwoo:'',minjun:''},
-      memos:[...(ld.memos||[]),...(rd.memos||[])].filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i),
-      history:[...(ld.history||[]),...(rd.history||[])].filter((x,i,a)=>a.findIndex(y=>y.date===x.date&&y.menu===x.menu)===i)
-    };
-  }
-  return m;
-}
-setInterval(pull,5000);window.addEventListener('focus',pull);data=load();pull().then(render);
+const SEED = {
+  groups: [
+    { id:'g1', emoji:'🥩', name:'① 정육·생선', items:[
+      { id:'i01', n:'갈비', q:'1kg', note:'⚠️ 종류 미정 — 소갈비 38,000 / 돼지갈비 13,000', price:38000, place:'마트·정육점' },
+      { id:'i02', n:'조기(제사용 참조기)', q:'6마리', note:'시장 — 마리당 저렴', price:18000, place:'전통시장' },
+      { id:'i03', n:'육전감(소고기)', q:'300g', note:'홍두깨살 등', price:13000, place:'정육점' },
+      { id:'i04', n:'양지(탕용)', q:'600g', note:'탕국용', price:18000, place:'정육점' }
+    ]},
+    { id:'g2', emoji:'🥬', name:'② 나물·채소', items:[
+      { id:'i05', n:'고사리(삶은 것)', q:'300g', note:'건고사리면 전날 불리기', price:11000, place:'시장' },
+      { id:'i06', n:'시금치', q:'1단', note:'12월 제철 ✅', price:4000, place:'시장' },
+      { id:'i07', n:'도라지(깐 것)', q:'300g', note:'쓴맛 제거 30분', price:9000, place:'시장' },
+      { id:'i08', n:'무', q:'1개', note:'탕·나물', price:2500, place:'시장' },
+      { id:'i09', n:'대파', q:'1단', note:'산적·탕', price:2500, place:'시장' },
+      { id:'i10', n:'당근', q:'2개', note:'산적', price:1500, place:'시장' }
+    ]},
+    { id:'g3', emoji:'🍳', name:'③ 가공·기타', items:[
+      { id:'i11', n:'맛살', q:'1팩', note:'산적', price:2500, place:'마트' },
+      { id:'i12', n:'햄', q:'1팩', note:'산적', price:2000, place:'마트' },
+      { id:'i13', n:'두부', q:'1모', note:'', price:2000, place:'마트' },
+      { id:'i14', n:'부침가루', q:'1kg', note:'밀가루 대체 가능', price:3000, place:'마트' },
+      { id:'i15', n:'계란', q:'10구', note:'지단·육전', price:4000, place:'마트' }
+    ]},
+    { id:'g4', emoji:'🍎', name:'④ 건어물·과일·떡', items:[
+      { id:'i16', n:'황태포', q:'2마리', note:'포', price:10000, place:'시장' },
+      { id:'i17', n:'사과', q:'4개', note:'제수', price:6000, place:'시장' },
+      { id:'i18', n:'배', q:'2개', note:'제수', price:8000, place:'시장' },
+      { id:'i19', n:'감', q:'4개', note:'제수', price:5000, place:'시장' },
+      { id:'i20', n:'포도', q:'1송이', note:'식사용', price:6000, place:'시장' },
+      { id:'i21', n:'귤', q:'1kg', note:'식사용', price:5000, place:'시장' },
+      { id:'i22', n:'골드키위', q:'4개', note:'식사용', price:6000, place:'시장' },
+      { id:'i23', n:'바나나', q:'1송이', note:'식사용', price:4000, place:'시장' },
+      { id:'i24', n:'제사떡', q:'1되', note:'📞 오늘 전화 주문 (당일 +30%)', price:25000, place:'떡집' }
+    ]},
+    { id:'g5', emoji:'🏠', name:'⑤ 재고 확인 — 사기 전에 집부터', items:[
+      { id:'i25', n:'밤', q:'1봉', note:'추석 9/23 구매분 → 2개월 경과, 소진 추정', price:10000, place:'확인 후' },
+      { id:'i26', n:'대추', q:'1봉', note:'추석 선물 재고 → 소진 추정', price:8000, place:'확인 후' },
+      { id:'i27', n:'묵가루', q:'1팩', note:'없으면 오늘 물 담그기 불가', price:3000, place:'확인 후' },
+      { id:'i28', n:'향·초', q:'1세트', note:'제사 도구', price:5000, place:'확인 후' }
+    ]}
+  ],
+  updatedAt: 0
+};
 
-function render(){
-  const d=data.dinner, td=today();
-  if(d.today.date!==td){
-    const savedCheckinTime = {...d.checkinTime};
-    const savedCheckinPhoto = {...d.checkinPhoto};
-    d.today={date:td,menu:'',time:'',place:'',photo:''};
-    d.checkin={minwoo:'',minjun:''};
-    d.checkinTime=savedCheckinTime;
-    d.checkinPhoto=savedCheckinPhoto;
-    save();
+
+const RECIPES = [
+  {
+    emoji: '🍖', title: '갈비찜', meta: ['제사 메인', '4인', '약 70분'],
+    ing: '소갈비 600~800g, 무 1/4개, 당근 1/2개, 대파 1대, 마늘 5쪽, 간장 1/2컵, 설탕 3큰술, 물엿 2큰술, 참기름 1큰술, 물 4컵',
+    steps: [
+      '갈비를 찬물에 30분~1시간 담가 핏물을 뺀다',
+      '끓는 물에 갈비를 5분 데쳐 불순물을 씻어낸다',
+      '냄비에 갈비·물·간장·설탕·마늘을 넣고 40분 조린다',
+      '무·당근을 넣고 15분 더 조린다',
+      '물엿·참기름·대파로 마무리한다'
+    ],
+    tip: '<b>핏물 제거</b>가 비린내의 핵심. 제사용은 국물을 자작하게 조린다.'
+  },
+  {
+    emoji: '🐟', title: '조기구이', meta: ['제사 생선', '3마리', '약 20분'],
+    ing: '조기 3마리, 소금, 식용유',
+    steps: [
+      '아가미·내장을 제거하고 물기를 완전히 닦는다',
+      '소금을 얇게 뿌려 10분 둔다',
+      '팬에 기름을 넉넉히 두르고 껍질부터 굽는다',
+      '뒤집어 노릇하게 굽고 소금을 털어낸다'
+    ],
+    tip: '물기가 남으면 <b>껍질이 터진다</b>. 조기만 남기고 병어는 제외.'
+  },
+  {
+    emoji: '🍢', title: '산적 (육적)', meta: ['전·적', '4인', '약 30분'],
+    ing: '소고기(홍두깨살) 또는 햄, 당근, 맛살, 대파, 간장·설탕·참기름, 밀가루, 계란 2개',
+    steps: [
+      '재료를 5cm 길이 막대 모양으로 썬다',
+      '고기는 간장·설탕·참기름에 20분 재운다',
+      '꼬치에 당근-고기-맛살-대파 순으로 꽂는다',
+      '밀가루 → 계란물 순으로 입힌다',
+      '약불에서 앞뒤로 노릇하게 굽는다'
+    ],
+    tip: '밀가루를 <b>털어낸 뒤</b> 계란물에 적혀야 잘 붙는다.'
+  },
+  {
+    emoji: '🥩', title: '육전', meta: ['전 1종', '4인', '약 25분'],
+    ing: '육전감(소고기 홍두깨살 등) 200~300g, 밀가루, 계란 2개, 소금, 후추, 참기름, 식용유',
+    steps: [
+      '육전감을 결 반대로 0.3~0.5cm 두께로 얇게 썬다',
+      '소금·후추로 밑간하고 물기를 닦는다',
+      '밀가루를 얇게 묻히고 계란물에 적신다',
+      '약불에서 앞뒤로 노릇하게 부친다'
+    ],
+    tip: '고기는 <b>결 반대로</b> 썰어야 부드럽다. 두드려 펴면 더 연해진다.'
+  },
+  {
+    emoji: '🥬', title: '고사리나물', meta: ['나물 1종', '4인', '약 20분'],
+    ing: '고사리 150~200g, 간장 1큰술, 참기름 1큰술, 마늘 1/2큰술, 대파, 깨소금',
+    steps: [
+      '건고사리는 하루 전 불려 삶는다 (생고사리는 데친다)',
+      '물기를 짜고 참기름에 볶는다',
+      '간장·마늘을 넣고 5분 더 볶는다',
+      '대파·깨소금으로 마무리한다'
+    ],
+    tip: '건고사리는 <b>불리는 시간이 길수록</b> 부드럽다. 제사용은 간을 심심하게.'
+  },
+  {
+    emoji: '🌱', title: '도라지나물', meta: ['나물 1종', '4인', '약 20분'],
+    ing: '깐도라지 150~200g, 간장 1큰술, 참기름 1큰술, 마늘 1/2큰술, 대파, 깨소금',
+    steps: [
+      '깐도라지는 굵은 것을 반 갈라 채 썬다',
+      '소금물에 10분 담갔다가 물기를 뺀다 (쓴맛 제거)',
+      '참기름 두른 팬에 볶는다',
+      '간장·마늘을 넣고 5~7분 더 볶는다',
+      '대파·깨소금으로 마무리한다'
+    ],
+    tip: '<b>쓴맛 제거</b>가 핵심. 깐도라지를 사서 손질이 간편하다. (원본 메모: 하루 전 소금물에 담가놓기)'
+  },
+  {
+    emoji: '🥕', title: '무나물', meta: ['나물 1종', '4인', '약 15분'],
+    ing: '무 1/2개, 소금, 참기름 1큰술, 마늘 1/2큰술, 대파',
+    steps: [
+      '무를 0.5cm 두께로 채 썬다',
+      '참기름 두른 팬에 볶는다',
+      '소금으로 간하고 대파를 넣어 마무리한다'
+    ],
+    tip: '무는 <b>볶으면 단맛</b>이 산다. 물이 생기면 센 불로 날린다.'
+  },
+  {
+    emoji: '🍲', title: '탕국 (제사 탕)', meta: ['탕', '4인', '약 60분'],
+    ing: '양지머리 200g, 무 1/4개, 대파, 마늘, 간장, 소금',
+    steps: [
+      '양지를 찬물에 30분 담가 핏물을 뺀다',
+      '물 8컵에 양지를 넣고 40분 끓인다',
+      '무를 넣고 15분 더 끓인다',
+      '간장·소금으로 간한다',
+      '대파를 넣어 마무리한다'
+    ],
+    tip: '제사 탕은 <b>맑게</b>. 끓는 중 거품을 걷어낸다.'
+  },
+  {
+    emoji: '🥚', title: '계란지단', meta: ['전 고명', '4인', '약 15분'],
+    ing: '계란 3개, 소금, 식용유',
+    steps: [
+      '흰자와 노른자를 분리한다',
+      '각각 소금으로 간한다',
+      '약불에 얇게 부친다',
+      '한 김 식힌 뒤 채 썬다'
+    ],
+    tip: '불이 세면 부풀어 색이 탄다. <b>약불</b>로 얇게.'
   }
-  document.getElementById('dinnerMenu').innerHTML=d.today.menu?'<b>'+d.today.menu+'</b>':'아직 저녁 메뉴가 정해지지 않았어요<br><small>부모님이 입력해주시면 여기에 보여요</small>';
-  const $m=document.getElementById('dinnerMeta'),$t=document.getElementById('dinnerTime'),$p=document.getElementById('dinnerPlace'),$ph=document.getElementById('dinnerPhoto');
-  if(d.today.menu){
-    $m.style.display='flex';
-    const times = [];
-    const timeMinwoo = (d.checkinTime?.minwoo || d.today?.time || '').trim() ? (d.checkinTime?.minwoo || d.today?.time || '') : '';
-    const timeMinjun = (d.checkinTime?.minjun || d.today?.timeMinjun || '').trim() ? (d.checkinTime?.minjun || d.today?.timeMinjun || '') : '';
-    if(timeMinwoo) times.push('👦 민우 '+timeMinwoo);
-    if(timeMinjun) times.push('👦 민준 '+timeMinjun);
-    $t.textContent=times.length?times.join(' / '):'⏰ 시간 미정';
-    $p.textContent=d.today.place?'📍 '+d.today.place:'📍 장소 미정';
-    if(d.today.photo){
-      $ph.src=d.today.photo;
-      $ph.style.display='block';
-    }else{$ph.style.display='none'}
-    $m.style.display='flex';
-  }else{$m.style.display='none';$ph.style.display='none'}
-  ['minwoo','minjun'].forEach(k=>{
-    const val = d.checkin[k] || '';
-    const isHome = val === '집에서 먹음';
-    ['home','out','skip'].forEach(opt=>{
-      const el = document.querySelector(`input[name="cin_${k}_${opt}"]`);
-      if (el) el.checked = (val === el.value);
-    });
-    const timeEl = document.querySelector(`input[name="cin_${k}_time"]`);
-    if(timeEl){
-      timeEl.style.display = isHome ? 'inline-block' : 'none';
-      if(isHome && d.checkinTime[k]) timeEl.value = d.checkinTime[k];
-    }
-    const $photoUpload = document.getElementById(k+'PhotoUpload');
-    if($photoUpload) $photoUpload.style.display = isHome ? 'flex' : 'none';
-    // 사진 미리보기 표시
-    const $photoPreview = document.getElementById(k+'PhotoPreview');
-    if($photoPreview){
-      if(d.checkinPhoto?.[k]){
-        $photoPreview.src = d.checkinPhoto[k];
-        $photoPreview.style.display = 'block';
-      }else{
-        $photoPreview.style.display = 'none';
-      }
-    }
-    const $s = document.getElementById('cin'+k[0].toUpperCase()+k.slice(1)+'Status');
-    if ($s) {
-      const timeDisplay = (d.checkinTime?.[k] || d.today?.time || (k === 'minjun' ? d.today?.timeMinjun : '') || '').trim();
-      if (val) { $s.textContent = val + (timeDisplay ? ' · '+timeDisplay : ''); $s.style.display = 'block'; }
-      else { $s.style.display = 'none'; }
-    }
+];
+
+
+
+const SAVES = [
+  { emoji: '🏪', title: '전통시장 먼저 (20~25%)', body: '조기·고사리·도라지·과일은 전통시장이 마트보다 <b>20~25% 저렴</b>. 예상 절감 <b>약 2만원</b>.', hot: true },
+  { emoji: '🎟️', title: '성남사랑상품권 10%', body: '성남에서 구매하면 상품권 결제로 <b>체감 10% 절감</b>. 마트·정육점 결제에 우선 사용.', hot: true },
+  { emoji: '🥟', title: '제사떡은 D-2 전화 주문', body: '당일 구매는 <b>웃돈 30%</b>. 오늘 전화 주문하면 7,500원 아낀다 (1되 25,000 기준).' },
+  { emoji: '🥩', title: '갈비는 소 vs 돼지 (2.5만 차이)', body: '소갈비 38,000 / 돼지갈비 13,000. 집안이 허용하면 <b>돼지갈비</b>로 25,000 절감.' },
+  { emoji: '🍎', title: '과일은 제수 4종만', body: '조율이시 4종(대추·밤·배·감)이면 충분. 포도·귤·키위·바나나는 <b>식사용으로 분리</b> 구매해 중복 지출 방지.' },
+  { emoji: '🐟', title: '조기는 시장에서 6마리', body: '마트 3마리 17,940원 수준. 시장은 <b>6마리 18,000원</b> — 마리당 절반 가까이 저렴.' },
+  { emoji: '🥬', title: '시금치는 12월 제철', body: '추석엔 비제철이라 뺐지만 <b>12월은 시금치가 정답</b>. 저렴하고 품질 좋음 → 나물 1종 확보.' },
+  { emoji: '🛒', title: '리스트 밖 구매 금지', body: '6월 교훈 — 마트 충동구매가 초과 주범. <b>체크리스트에 있는 것만</b> 산다.' }
+];
+
+
+
+let D = loadData();
+let S = loadState();
+let edit = false;
+let syncing = false, pending = false, syncTimer = null;
+
+function won(v){ return (v === null || v === undefined || v === '') ? '—' : Number(v).toLocaleString('ko-KR') + '원'; }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function uid(){ return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function loadData(){
+  try { const v = JSON.parse(localStorage.getItem(KEY_DATA) || 'null'); if (v && Array.isArray(v.groups)) return v; } catch(e){}
+  return clone(SEED);
+}
+function saveData(){ D.updatedAt = Date.now(); try { localStorage.setItem(KEY_DATA, JSON.stringify(D)); } catch(e){} }
+function loadState(){
+  try { const v = JSON.parse(localStorage.getItem(KEY_STATE) || 'null'); if (v && typeof v === 'object') return v; } catch(e){}
+  return {};
+}
+function saveState(){ try { localStorage.setItem(KEY_STATE, JSON.stringify(S)); } catch(e){} }
+
+const $groups = document.getElementById('groups');
+const $cnt = document.getElementById('cnt');
+const $tot = document.getElementById('tot');
+
+const allItems = () => D.groups.flatMap(g => g.items);
+const isChecked = id => !!(S[id] && S[id].c);
+const memoOf = id => (S[id] && typeof S[id].m === 'string') ? S[id].m : '';
+const sumPrice = () => allItems().reduce((a,i) => a + (Number(i.price) || 0), 0);
+const sumPaid  = () => allItems().reduce((a,i) => a + (Number(i.paid)  || 0), 0);
+const countDone = () => allItems().filter(i => isChecked(i.id)).length;
+const lastEdit = new Map();
+
+/* ---------- 렌더 ---------- */
+function itemHTML(it){
+  const st = S[it.id] || {};
+  const memo = memoOf(it.id);
+  if (edit){
+    return `<div class="edit-row" data-id="${it.id}">
+      <div class="edit-line1">
+        <input data-id="${it.id}" data-f="n" value="${esc(it.n)}" placeholder="품목명">
+        <input data-id="${it.id}" data-f="q" value="${esc(it.q || '')}" placeholder="수량">
+        <button class="mini del" data-del="${it.id}" title="이 품목 삭제">🗑</button>
+      </div>
+      <div class="edit-line2">
+        <label class="fl">예상<input data-id="${it.id}" data-f="price" type="number" inputmode="numeric" value="${it.price ?? ''}" placeholder="0"></label>
+        <label class="fl">실지출<input data-id="${it.id}" data-f="paid" type="number" inputmode="numeric" value="${it.paid ?? ''}" placeholder="0"></label>
+        <label class="fl">메모<input data-id="${it.id}" data-f="note" value="${esc(it.note || '')}" placeholder="구매처·대체품"></label>
+      </div>
+    </div>`;
+  }
+  return `<div class="item-wrap">
+    <label class="item">
+      <input type="checkbox" data-id="${it.id}" ${st.c ? 'checked' : ''}>
+      <span class="box"></span>
+      <span class="txt">
+        <span class="name-row">
+          <span class="name">${esc(it.n)}</span>
+          ${it.q ? `<span class="qty">· ${esc(it.q)}</span>` : ''}
+          ${it.price ? `<span class="price-tag">${won(it.price)}</span>` : ''}
+          ${it.paid ? `<span class="paid-tag">실 ${won(it.paid)}</span>` : ''}
+        </span>
+        ${it.note ? `<span class="note">${esc(it.note)}</span>` : ''}
+      </span>
+    </label>
+    <div class="memo-row">
+      <textarea class="memo-input" data-id="${it.id}" rows="1" placeholder="메모 (매장·대체품·가격차이)">${esc(memo)}</textarea>
+    </div>
+  </div>`;
+}
+
+function renderGroups(){
+  $groups.innerHTML = D.groups.map(g => {
+    const gExp = g.items.reduce((a,i) => a + (Number(i.price) || 0), 0);
+    return `<div class="group" data-g="${g.id}">
+      <div class="group-title">${g.emoji} ${esc(g.name)}
+        <span class="n">${g.items.length}종 · 예상 ${won(gExp)}</span>
+        ${edit ? `<button class="mini del-g" data-delg="${g.id}">그룹 삭제</button>` : ''}
+      </div>
+      ${g.items.map(itemHTML).join('')}
+      ${edit ? `<button class="mini add-item" data-add="${g.id}">➕ 여기에 품목 추가</button>` : ''}
+    </div>`;
+  }).join('');
+  $tot.textContent = allItems().length;
+  applyChecks();
+  applyMemo();
+}
+
+function applyChecks(){
+  document.querySelectorAll('#groups input[type=checkbox]').forEach(cb => { cb.checked = isChecked(cb.dataset.id); });
+}
+function applyMemo(){
+  document.querySelectorAll('#groups .memo-input').forEach(el => {
+    const id = el.dataset.id;
+    const editing = el === document.activeElement && (Date.now() - (lastEdit.get(id) || 0)) < 3000;
+    if (editing) return;
+    const m = memoOf(id);
+    if (el.value !== m){ el.value = m; el.classList.toggle('has-value', !!m.trim()); autoGrow(el); }
   });
-  renderMemos();
 }
-function setCheckin(child, value) {
-  const isHome = value === '집에서 먹음';
-  const timeWrapper = document.getElementById(child+'TimeWrapper');
-  const photoUpload = document.getElementById(child+'PhotoUpload');
-  if(timeWrapper) timeWrapper.style.display = isHome ? 'block' : 'none';
-  if(photoUpload) photoUpload.style.display = isHome ? 'flex' : 'none';
-  data.dinner.checkin[child] = value;
-  if(isHome && !data.dinner.checkinTime[child]){
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2,'0');
-    const mm = String(Math.ceil(now.getMinutes()/30)*30%60).padStart(2,'0');
-    data.dinner.checkinTime[child] = `${String(now.getHours()).padStart(2,'0')}:${String(Math.ceil(now.getMinutes()/30)*30%60).padStart(2,'0')}`;
+function autoGrow(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 220) + 'px';
+}
+
+function renderTotals(){
+  const tot = allItems().length, done = countDone(), exp = sumPrice(), paid = sumPaid();
+  $cnt.textContent = done;
+  $tot.textContent = tot;
+  document.getElementById('bar').style.width = (tot ? Math.round(done / tot * 100) : 0) + '%';
+  document.getElementById('cntPrice').textContent = won(exp);
+  document.getElementById('sumExpected').textContent = won(exp);
+  document.getElementById('sumPaid').textContent = paid ? won(paid) : '—';
+  document.getElementById('sumDone').textContent = done + ' / ' + tot;
+  document.getElementById('sumItems').textContent = tot + '종';
+}
+
+function updateGroupTitles(){
+  D.groups.forEach(g => {
+    const el = document.querySelector('.group[data-g="' + g.id + '"] .group-title .n');
+    if (el) el.textContent = g.items.length + '종 · 예상 ' + won(g.items.reduce((a,i) => a + (Number(i.price) || 0), 0));
+  });
+}
+
+function renderBudget(){  const rows = D.groups.map(g => {
+    const exp = g.items.reduce((a,i) => a + (Number(i.price) || 0), 0);
+    const paid = g.items.reduce((a,i) => a + (Number(i.paid) || 0), 0);
+    return `<tr><td>${esc(g.name)}</td><td>${g.items.length}종</td><td>${won(exp)}</td><td>${paid ? won(paid) : '—'}</td></tr>`;
+  }).join('');
+  const exp = sumPrice(), paid = sumPaid();
+  document.getElementById('budgetBody').innerHTML = rows +
+    `<tr class="total"><td>합계</td><td>${allItems().length}종</td><td>${won(exp)}</td><td>${paid ? won(paid) : '—'}</td></tr>`;
+}
+
+function renderAll(){ renderGroups(); renderTotals(); renderBudget(); syncToolbar(); }
+
+/* ---------- 편집 ---------- */
+function syncToolbar(){
+  document.getElementById('btnEdit').textContent = edit ? '✅ 편집 끝내기' : '✏️ 편집 모드';
+  document.getElementById('btnEdit').classList.toggle('primary', !edit);
+  document.getElementById('editHint').hidden = !edit;
+}
+
+document.getElementById('btnEdit').addEventListener('click', () => { edit = !edit; renderAll(); });
+document.getElementById('btnAddGroup').addEventListener('click', () => {
+  const name = prompt('새 그룹 이름 (예: ⑥ 음료·주류)');
+  if (!name || !name.trim()) return;
+  D.groups.push({ id: uid(), emoji: '📦', name: name.trim(), items: [] });
+  edit = true; saveData(); renderAll(); scheduleSync();
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('목록을 처음 상태로 되돌릴까요? (직접 고친 품목·가격이 사라집니다)')) return;
+  D = clone(SEED); saveData(); renderAll(); scheduleSync();
+});
+document.getElementById('btnUncheckAll').addEventListener('click', () => {
+  if (!confirm('체크를 모두 해제할까요? (메모는 유지)')) return;
+  const t = Date.now();
+  allItems().forEach(i => { const cur = S[i.id] || { m:'', mt:0 }; S[i.id] = { ...cur, c:false, t }; });
+  saveState(); applyChecks(); renderTotals(); scheduleSync();
+});
+document.getElementById('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ data: D, state: S }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '알뜰이_기제사_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+document.getElementById('fileImport').addEventListener('change', ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const v = JSON.parse(r.result);
+      if (v.data && Array.isArray(v.data.groups)) D = v.data;
+      if (v.state && typeof v.state === 'object') S = v.state;
+      if (!v.data && Array.isArray(v.groups)) D = v;
+      saveData(); saveState(); renderAll(); scheduleSync();
+      alert('가져왔습니다 ✅');
+    } catch(e){ alert('불러오기 실패: ' + e.message); }
+  };
+  r.readAsText(f);
+  ev.target.value = '';
+});
+
+/* 체크 · 메모 · 편집 입력 (위임) */
+$groups.addEventListener('change', e => {
+  const cb = e.target.closest('input[type=checkbox]');
+  if (!cb) return;
+  const id = cb.dataset.id;
+  const cur = S[id] || { m:'', mt:0 };
+  S[id] = { ...cur, c: cb.checked, t: Date.now() };
+  saveState(); renderTotals(); scheduleSync();
+});
+
+$groups.addEventListener('input', e => {
+  const el = e.target;
+  if (el.classList.contains('memo-input')){
+    const id = el.dataset.id;
+    const cur = S[id] || { c:false, t:0, m:'', mt:0 };
+    S[id] = { ...cur, m: el.value, mt: Date.now() };
+    el.classList.toggle('has-value', !!el.value.trim());
+    lastEdit.set(id, Date.now());
+    autoGrow(el);
+    saveState(); scheduleSync();
+    return;
   }
-  save(); render();
-}
+  if (el.dataset && el.dataset.f){
+    const it = allItems().find(i => i.id === el.dataset.id);
+    if (!it) return;
+    const f = el.dataset.f;
+    it[f] = (f === 'price' || f === 'paid') ? (el.value === '' ? null : Number(el.value)) : el.value;
+    saveData(); renderTotals(); renderBudget(); updateGroupTitles(); scheduleSync();
+  }
+});
 
-function setCheckinTime(child, time) {
-  data.dinner.checkinTime[child] = time;
-  save(); render();
-}
+$groups.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del){
+    if (!confirm('이 품목을 삭제할까요?')) return;
+    const id = del.dataset.del;
+    D.groups.forEach(g => { g.items = g.items.filter(i => i.id !== id); });
+    delete S[id];
+    saveData(); saveState(); renderAll(); scheduleSync();
+    return;
+  }
+  const delg = e.target.closest('[data-delg]');
+  if (delg){
+    const g = D.groups.find(x => x.id === delg.dataset.delg);
+    if (!g) return;
+    if (!confirm('그룹 "' + g.name + '" 과 안의 ' + g.items.length + '개 품목을 삭제할까요?')) return;
+    D.groups = D.groups.filter(x => x.id !== g.id);
+    saveData(); renderAll(); scheduleSync();
+    return;
+  }
+  const add = e.target.closest('[data-add]');
+  if (add){
+    const g = D.groups.find(x => x.id === add.dataset.add);
+    if (!g) return;
+    const it = { id: uid(), n: '새 품목', q: '', note: '', price: null, paid: null };
+    g.items.push(it);
+    saveData(); renderAll(); scheduleSync();
+    const inp = document.querySelector('.edit-grid input[data-id="' + it.id + '"][data-f="n"]');
+    if (inp){ inp.focus(); inp.select(); }
+  }
+});
 
-function uploadPhoto(child, input) {
-  const file = input.files[0];
-  if(!file) return;
-  if(!file.type.startsWith('image/')) return alert('이미지 파일만 가능합니다');
-  if(file.size > 5*1024*1024) return alert('5MB 이하만 가능합니다');
-  const reader = new FileReader();
-  reader.onload = e => {
-    data.dinner.checkinPhoto[child] = e.target.result;
-    // 오늘 저녁 사진도 같이 저장 (대표 사진)
-    if(!data.dinner.today.photo) data.dinner.today.photo = e.target.result;
-    save(); render();
-  };
-  reader.readAsDataURL(file);
-}
-function uploadDinnerPhoto(input) {
-  const file = input.files[0];
-  if(!file) return;
-  if(!file.type.startsWith('image/')) return alert('이미지 파일만 가능합니다');
-  if(file.size > 5*1024*1024) return alert('5MB 이하만 가능합니다');
-  const reader = new FileReader();
-  reader.onload = e => {
-    data.dinner.today.photo = e.target.result;
-    save(); render();
-  };
-  reader.readAsDataURL(file);
-}
+/* 목록 복사 */
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = D.groups.map(g =>
+    g.emoji + ' ' + g.name + '  (예상 ' + won(g.items.reduce((a,i)=>a+(Number(i.price)||0),0)) + ')\n' +
+    g.items.map(i => (isChecked(i.id) ? '☑ ' : '☐ ') + i.n + (i.q ? ' ' + i.q : '')
+      + (i.price ? ' — ' + won(i.price) : '') + (i.paid ? ' (실 ' + won(i.paid) + ')' : '')
+      + (memoOf(i.id).trim() ? '  📝 ' + memoOf(i.id).trim() : '')).join('\n')
+  ).join('\n\n') + '\n\n합계 예상 ' + won(sumPrice()) + (sumPaid() ? ' / 실지출 ' + won(sumPaid()) : '');
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  const b = document.getElementById('copy'); const old = b.textContent;
+  b.textContent = '✅ 복사 완료!'; setTimeout(() => b.textContent = old, 1500);
+});
 
-function openTimeEditModal() {
-  if(!data.dinner.today.menu) return;
-  document.getElementById('timeEditModal').classList.add('show');
-  renderTimeOptions();
+/* ---------- 레시피 · 절감 ---------- */
+document.getElementById('recipeGrid').innerHTML = RECIPES.map(r => `
+  <div class="recipe-card">
+    <div class="recipe-card-header">
+      <div class="r-title">${r.emoji} ${r.title}</div>
+      <div class="r-meta">${r.meta.map(m => '<span class="pill">' + m + '</span>').join('')}</div>
+    </div>
+    <div class="recipe-card-body">
+      <div class="r-subtitle">재료</div>
+      <div class="r-ingredients">${r.ing}</div>
+      <div class="r-subtitle">만들기</div>
+      <ol class="r-steps">${r.steps.map(s => '<li>' + s + '</li>').join('')}</ol>
+      <div class="r-tip">💡 ${r.tip}</div>
+    </div>
+  </div>`).join('');
+
+document.getElementById('saveGrid').innerHTML = SAVES.map(s => `
+  <div class="save-card${s.hot ? ' hot' : ''}">
+    <div class="s-head"><span class="s-emoji">${s.emoji}</span><span class="s-title">${s.title}</span></div>
+    <div class="s-body">${s.body}</div>
+  </div>`).join('');
+
+/* ---------- D-day ---------- */
+(function dday(){
+  const TARGET = new Date(2026, 11, 4);
+  const now = new Date();
+  const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((TARGET - a) / 86400000);
+  document.getElementById('ddayBig').textContent = diff > 0 ? 'D-' + diff : (diff === 0 ? 'D-DAY' : 'D+' + (-diff));
+  const dow = ['일','월','화','수','목','금','토'][now.getDay()];
+  document.getElementById('todayStr').textContent = (now.getMonth() + 1) + '/' + now.getDate() + '(' + dow + ')';
+  const msg = diff === 2 ? '오늘은 <b>장보기 날</b> — 시장 → 마트 → 떡 주문 → 저녁 불리기'
+            : diff === 1 ? '오늘은 <b>손질 날</b> — 밤까지 90% 완료가 목표'
+            : diff === 0 ? '오늘 <b>제사</b> — 데우고 굽기만, 2시간 안에'
+            : diff > 2 ? '아직 여유 — 장보기 리스트 점검만' : '제사 지났습니다 — 남은 음식 소분 냉동';
+  document.getElementById('ddayMsg').innerHTML = msg;
+  const iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+  document.querySelectorAll('.tl-item[data-day]').forEach(el => el.classList.toggle('today', el.dataset.day === iso));
+})();
+
+/* ---------- 동기화 (기존 sync 서버 재사용) ---------- */
+function setStatus(ok, msg){
+  const el = document.getElementById('syncStatus');
+  if (ok){ el.textContent = '🟢 폰·PC 동기화됨'; el.dataset.state = 'ok'; }
+  else { el.textContent = msg || '⚪ 이 기기에만 저장'; el.dataset.state = 'off'; }
 }
-function closeTimeEditModal() {
-  document.getElementById('timeEditModal').classList.remove('show');
-}
-function renderTimeOptions() {
-  const container = document.getElementById('timeOptions');
-  let html = '';
-  for(let h = 16; h <= 24; h++) {
-    for(let m = 0; m < 60; m += 30) {
-      if(h === 24 && m > 0) continue;
-      const hh = String(h).padStart(2,'0');
-      const mm = String(m).padStart(2,'0');
-      const timeStr = `${hh}:${mm}`;
-      const isCurrent = data.dinner.today.time === timeStr;
-      html += `<button class="time-btn${isCurrent ? ' selected' : ''}" onclick="selectTime('${timeStr}')">${timeStr}</button>`;
+function _text(v){ return typeof v === 'string' ? v : ''; }
+
+async function pull(){
+  try {
+    const res = await fetch(SYNC_API + '?list=' + encodeURIComponent(LIST_ID) + '&_=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    const items = d.items || {};
+    let changed = false;
+    const meta = items[META_ID];
+    if (meta && meta.m){
+      try {
+        const remote = JSON.parse(meta.m);
+        if (remote && Array.isArray(remote.groups) && (remote.updatedAt || 0) > (D.updatedAt || 0)){
+          D = remote; saveData(); changed = true;
+        }
+      } catch(e){}
     }
-  }
-  document.getElementById('timeOptions').innerHTML = html;
-  document.getElementById('customTime').value = data.dinner.today.time || '';
-}
-function selectTime(time) {
-  document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('selected'));
-  event.target.classList.add('selected');
-  document.getElementById('customTime').value = time;
-}
-function saveTimeFromModal() {
-  const time = document.getElementById('customTime').value;
-  if(!time) return alert('시간을 선택하세요');
-  data.dinner.today.time = time;
-  closeTimeEditModal();
-  save(); render();
-}
-function closeTimeEditModal() {
-  document.getElementById('timeEditModal').classList.remove('show');
+    Object.keys(items).forEach(k => {
+      if (k === META_ID) return;
+      const v = items[k]; if (!v || typeof v !== 'object') return;
+      const cur = S[k] || { c:false, t:0, m:'', mt:0 };
+      const next = {
+        c: ((v.t || 0) > (cur.t || 0)) ? !!v.c : !!cur.c,
+        t: Math.max(v.t || 0, cur.t || 0),
+        m: ((v.mt || 0) > (cur.mt || 0)) ? _text(v.m) : (cur.m || ''),
+        mt: Math.max(v.mt || 0, cur.mt || 0)
+      };
+      if (next.c !== !!cur.c || next.m !== (cur.m || '')) changed = true;
+      S[k] = next;
+    });
+    if (changed){ saveState(); renderAll(); }
+    setStatus(true);
+  } catch(e){ setStatus(false); }
 }
 
-function openPhotoModal(src) {
-  if(!src) return;
-  document.getElementById('photoModalImg').src = src;
-  document.getElementById('photoModal').classList.add('show');
+async function push(){
+  if (syncing){ pending = true; return; }
+  syncing = true;
+  try {
+    S[META_ID] = { c:false, t:0, m: JSON.stringify(D), mt: D.updatedAt || Date.now() };
+    const res = await fetch(SYNC_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list: LIST_ID, items: S })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    setStatus(true);
+  } catch(e){ setStatus(false); }
+  finally { syncing = false; if (pending){ pending = false; scheduleSync(); } }
 }
-function closePhotoModal() {
-  document.getElementById('photoModal').classList.remove('show');
-  document.getElementById('photoModalImg').src = '';
-}
-function uploadDinnerPhoto(input) {
-  const file = input.files[0];
-  if(!file) return;
-  if(!file.type.startsWith('image/')) return alert('이미지 파일만 가능합니다');
-  if(file.size > 5*1024*1024) return alert('5MB 이하만 가능합니다');
-  const reader = new FileReader();
-  reader.onload = e => {
-    data.dinner.today.photo = e.target.result;
-    save(); render();
-  };
-  reader.readAsDataURL(file);
-}
+function scheduleSync(){ clearTimeout(syncTimer); syncTimer = setTimeout(push, 800); }
 
-function renderMemos(){const $l=document.getElementById('memoList');$l.innerHTML=data.dinner.memos.map((m,i)=>`<div class="memo-item ${m.child} ${m.done?'done':''}" onclick="toggleMemo(${i})"><div class="memo-top"><span class="memo-name ${m.child}">${m.child==='minwoo'?'👦 민우':'👦 민준'}</span><span class="memo-time">${m.time}</span></div><div class="memo-text">${m.text}</div></div>`).join('')||'<div style="text-align:center;color:var(--text2);padding:16px">아직 요청사항이 없어요. 위 버튼으로 알려주세요!</div>';}
-function addMemo(){const c=document.getElementById('memoChild').value,t=document.getElementById('memoText').value.trim();if(!t)return alert('내용을 입력하세요');data.dinner.memos.unshift({child:c,text:t,done:false,time:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}),t:Date.now()});save();renderMemos();document.getElementById('memoText').value='';}
-function toggleMemo(i){data.dinner.memos[i].done=!data.dinner.memos[i].done;save();renderMemos();}
-render();
+/* 초기 */
+renderAll();
+pull().then(push);
+setInterval(() => { if (!document.hidden) pull(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+window.addEventListener('focus', () => pull());
+
+/* nav active */
+const navLinks = [...document.querySelectorAll('#nav a')];
+const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const spy = () => {
+  const y = window.scrollY + 120;
+  let cur = sections[0];
+  for (const s of sections) if (s.offsetTop <= y) cur = s;
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + (cur && cur.id)));
+};
+window.addEventListener('scroll', spy, { passive: true });
+window.addEventListener('resize', spy);
+spy();
 </script>
-
-<!-- Time Edit Modal -->
-<div id="timeEditModal" class="time-edit-modal">
-  <div class="time-edit-modal-content">
-    <h3>🕐 저녁 시간 설정</h3>
-    <div class="time-options" id="timeOptions"></div>
-    <div class="time-custom">
-      <input type="time" id="customTime" step="1800" min="16:00" max="24:00">
-    </div>
-    <div class="time-btns">
-      <button class="btn" onclick="closeTimeEditModal()">취소</button>
-      <button class="btn primary" onclick="saveTimeFromModal()">저장</button>
-    </div>
-  </div>
-</div>
-
-<!-- Photo Modal -->
-<div id="photoModal" class="photo-modal">
-  <img id="photoModalImg" src="" alt="확대 사진">
-  <button class="close-btn" onclick="closePhotoModal()">&times;</button>
-</div>
-
 </body>
 </html>
+

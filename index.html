@@ -522,24 +522,24 @@
       </div>
       <div class="tl-item" data-day="2026-12-02">
         <div class="tl-date">12/2<small>수 · D-2</small></div>
-        <div class="tl-body"><b>🛒 장보기 · 불리기</b><span>
-          오전 <b>전통시장</b> — 조기·고사리·도라지·과일<br>
-          오전 <b>마트/정육점</b> — 갈비·육전감·양지·가공품<br>
-          <b>📞 제사떡 주문 전화</b> (당일 +30%)<br>
-          저녁 <b>묵가루 물 담그기</b>(6~8시간) · 건고사리 불리기</span></div>
+        <div class="tl-body"><b>🛒 장보기 · 묵가루 담그기</b><span>
+          <b>장보기</b> — 시장(조기·고사리·도라지·과일) → 마트·정육점(갈비·육전감·양지·가공)<br>
+          저녁 <b>묵가루 물에 담그기</b> (6~8시간 → 내일 아침 묵 쑤기)<br>
+          + 건고사리 불리기</span></div>
       </div>
       <div class="tl-item" data-day="2026-12-03">
         <div class="tl-date">12/3<small>목 · D-1</small></div>
-        <div class="tl-body"><b>손질 · 핏물 (90% 완료 목표)</b><span>
-          아침 <b>묵 쑤기</b> → 오전 <b>조기 손질·소금간·말리기</b><br>
-          <b>갈비 핏물</b>(2~3시간, 물 2~3회) · <b>산적 꽂기</b><br>
-          갈비야채 · 밤치기 · 도라지 소금물<br>
-          저녁 육전 밑간 · 시금치·고사리 다듬기</span></div>
+        <div class="tl-body"><b>손질 · 핏물 — 밤까지 90%</b><span>
+          <b>조기 손질 → 말리기</b> · <b>갈비 핏물 빼기</b>(2~3시간, 물 2~3회)<br>
+          <b>산적 꽂기</b> · <b>갈비야채 손질</b> · <b>밤치기</b><br>
+          <b>묵 쑤기</b>(아침) · <b>도라지 소금물 담그기</b>(30분~1시간)<br>
+          <b>📞 제사떡 주문</b> (전날 주문 — 당일은 웃돈 30%)</span></div>
       </div>
       <div class="tl-item" data-day="2026-12-04">
         <div class="tl-date">12/4<small>금 · 당일</small></div>
         <div class="tl-body"><b>조리 · 제사 (2시간 안에)</b><span>
-          갈비찜(압력 40분) → 육전 → 산적 → 나물 3종 → <b>조기찜</b><br>
+          <b>갈비찜</b>(압력 40분) · <b>육전</b> · <b>산적</b><br>
+          <b>시금치 · 고사리 · 도라지</b> 나물 · <b>조기찌기</b><br>
           상 차리기 → 제사 · <b>어머님 모시러 출발</b></span></div>
       </div>
     </div>
@@ -606,7 +606,7 @@ const SEED = {
       { id:'i11', n:'맛살', q:'1팩', note:'산적', price:2500, place:'마트' },
       { id:'i12', n:'햄', q:'1팩', note:'산적', price:2000, place:'마트' },
       { id:'i13', n:'두부', q:'1모', note:'', price:2000, place:'마트' },
-      { id:'i14', n:'부침가루', q:'1kg', note:'밀가루 대체 가능', price:3000, place:'마트' },
+      { id:'i14', n:'밀가루(부침가루)', q:'1kg', note:'산적·육전 튀김옷', price:3000, place:'마트' },
       { id:'i15', n:'계란', q:'10구', note:'지단·육전', price:4000, place:'마트' }
     ]},
     { id:'g4', emoji:'🍎', name:'④ 건어물·과일·떡', items:[
@@ -618,13 +618,14 @@ const SEED = {
       { id:'i21', n:'귤', q:'1kg', note:'식사용', price:5000, place:'시장' },
       { id:'i22', n:'골드키위', q:'4개', note:'식사용', price:6000, place:'시장' },
       { id:'i23', n:'바나나', q:'1송이', note:'식사용', price:4000, place:'시장' },
-      { id:'i24', n:'제사떡', q:'1되', note:'📞 오늘 전화 주문 (당일 +30%)', price:25000, place:'떡집' }
+      { id:'i24', n:'제사떡', q:'1되', note:'📞 목요일 주문 (당일은 +30%)', price:25000, place:'떡집' }
     ]},
     { id:'g5', emoji:'🏠', name:'⑤ 재고 확인 — 사기 전에 집부터', items:[
       { id:'i25', n:'밤', q:'1봉', note:'추석 9/23 구매분 → 2개월 경과, 소진 추정', price:10000, place:'확인 후' },
       { id:'i26', n:'대추', q:'1봉', note:'추석 선물 재고 → 소진 추정', price:8000, place:'확인 후' },
       { id:'i27', n:'묵가루', q:'1팩', note:'없으면 오늘 물 담그기 불가', price:3000, place:'확인 후' },
-      { id:'i28', n:'향·초', q:'1세트', note:'제사 도구', price:5000, place:'확인 후' }
+      { id:'i28', n:'향·초', q:'1세트', note:'제사 도구 — 없을 때만', price:5000, place:'확인 후' },
+      { id:'i29', n:'제주(술)', q:'보유', note:'박사님 보유 확인 ✅ — 구매 불필요', price:0, place:'집' }
     ]}
   ],
   updatedAt: 0
@@ -1043,8 +1044,8 @@ document.getElementById('saveGrid').innerHTML = SAVES.map(s => `
   document.getElementById('ddayBig').textContent = diff > 0 ? 'D-' + diff : (diff === 0 ? 'D-DAY' : 'D+' + (-diff));
   const dow = ['일','월','화','수','목','금','토'][now.getDay()];
   document.getElementById('todayStr').textContent = (now.getMonth() + 1) + '/' + now.getDate() + '(' + dow + ')';
-  const msg = diff === 2 ? '오늘은 <b>장보기 날</b> — 시장 → 마트 → 떡 주문 → 저녁 불리기'
-            : diff === 1 ? '오늘은 <b>손질 날</b> — 밤까지 90% 완료가 목표'
+  const msg = diff === 2 ? '오늘은 <b>장보기 날</b> — 시장 → 마트 → 저녁 묵가루 담그기'
+            : diff === 1 ? '오늘은 <b>손질 날</b> — 조기·핏물·산적·묵·떡 주문, 밤까지 90%'
             : diff === 0 ? '오늘 <b>제사</b> — 데우고 굽기만, 2시간 안에'
             : diff > 2 ? '아직 여유 — 장보기 리스트 점검만' : '제사 지났습니다 — 남은 음식 소분 냉동';
   document.getElementById('ddayMsg').innerHTML = msg;
